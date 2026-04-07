@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Food Crisis Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--nav-h:52px;--sidebar-w:240px;--accent:#1565C0;--danger:#C62828}
+[data-theme="light"]{--bg:#F0F2F5;--surface:#FFFFFF;--surface2:#F8F9FA;--border:#E5E7EB;--border2:#D1D5DB;--text:#111827;--text2:#4B5563;--text3:#9CA3AF;--nav-bg:#0F172A;--nav-text:#F1F5F9;--nav-text2:#94A3B8;--nav-active:#2563EB;--nav-hover:#1E293B;--card-shadow:0 1px 2px rgba(0,0,0,0.06),0 1px 3px rgba(0,0,0,0.1);--chart-grid:#F3F4F6;--chart-tick:#9CA3AF;--food-c:#1B5E20;--oil-c:#0D47A1;--fert-c:#BF360C;--food-bg:#F0FDF4;--oil-bg:#EFF6FF;--fert-bg:#FFF3E0;--danger-bg:#FEF2F2;--kpi-lbl:#6B7280}
+[data-theme="dark"]{--bg:#020617;--surface:#0F172A;--surface2:#1E293B;--border:#1E293B;--border2:#334155;--text:#F1F5F9;--text2:#94A3B8;--text3:#475569;--nav-bg:#020617;--nav-text:#F1F5F9;--nav-text2:#475569;--nav-active:#3B82F6;--nav-hover:#0F172A;--card-shadow:0 1px 3px rgba(0,0,0,0.6);--chart-grid:#1E293B;--chart-tick:#475569;--food-c:#4ADE80;--oil-c:#60A5FA;--fert-c:#FB923C;--food-bg:#052E16;--oil-bg:#0C1A2E;--fert-bg:#2C1300;--danger-bg:#300A0A;--kpi-lbl:#64748B}
+html,body{height:100%;overflow:hidden;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+
+/* NAV */
+.nav{height:var(--nav-h);background:var(--nav-bg);display:flex;align-items:center;padding:0 18px;gap:12px;position:fixed;top:0;left:0;right:0;z-index:100;border-bottom:1px solid rgba(255,255,255,0.04)}
+.logo-mark{width:30px;height:30px;background:#2563EB;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-mark svg{width:16px;height:16px}
+.logo-text{flex-shrink:0}
+.logo-title{font-size:13.5px;font-weight:600;color:#F1F5F9;letter-spacing:-0.01em}
+.logo-sub{font-size:10px;color:#64748B;margin-top:0.5px}
+.nav-sep{width:1px;height:20px;background:rgba(255,255,255,0.08);margin:0 2px;flex-shrink:0}
+.nav-tabs{display:flex;gap:1px}
+.nav-tab{padding:6px 13px;border-radius:5px;font-size:11.5px;font-weight:500;color:#64748B;cursor:pointer;background:transparent;border:none;transition:all 0.13s}
+.nav-tab:hover{background:#1E293B;color:#CBD5E1}
+.nav-tab.active{background:#2563EB;color:#fff}
+.nav-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+.live-badge{display:flex;align-items:center;gap:6px;background:rgba(220,38,38,0.15);border:1px solid rgba(220,38,38,0.3);border-radius:20px;padding:4px 12px;font-size:10.5px;font-weight:600;color:#FCA5A5}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#EF4444;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.25}}
+.theme-btn{width:30px;height:30px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#94A3B8;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.13s}
+.theme-btn:hover{background:rgba(255,255,255,0.1);color:#E2E8F0}
+.page-updated{font-size:10px;color:#475569;white-space:nowrap}
+
+/* LAYOUT */
+.shell{display:flex;height:calc(100vh - var(--nav-h));margin-top:var(--nav-h)}
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);flex-shrink:0;overflow-y:auto;display:flex;flex-direction:column}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.content{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+
+/* SIDEBAR COMPONENTS */
+.sb-section{padding:14px 16px;border-bottom:1px solid var(--border)}
+.sb-label{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);margin-bottom:10px}
+
+/* FARMER */
+.farmer-zone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 16px 14px}
+.farmer-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;padding:3px 12px;border-radius:20px}
+.farmer-caption{font-size:11px;color:var(--text2);text-align:center;line-height:1.55;max-width:190px}
+
+/* CRISIS NAV */
+.crisis-list{display:flex;flex-direction:column;gap:1px}
+.crisis-item{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:6px;cursor:pointer;transition:all 0.12s;border:1px solid transparent}
+.crisis-item:hover{background:var(--surface2)}
+.crisis-item.active{background:var(--oil-bg);border-color:var(--border2)}
+[data-theme="dark"] .crisis-item.active{background:#0c1a2e;border-color:#1e3a5f}
+.cr-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.cr-year{font-size:9.5px;font-weight:600;font-family:'JetBrains Mono',monospace;color:var(--text3)}
+.cr-name{font-size:11.5px;font-weight:500;color:var(--text);margin-top:0.5px}
+.cr-sub{font-size:10px;color:var(--text3);margin-top:1px;line-height:1.35}
+
+/* CORR */
+.corr-block{display:flex;flex-direction:column;gap:9px}
+.corr-row{display:flex;flex-direction:column;gap:3px}
+.corr-head{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.corr-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.corr-bar{height:100%;border-radius:2px;transition:width 0.6s ease}
+
+/* KPI ROW */
+.kpi-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;flex-shrink:0}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:var(--card-shadow)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.food::after{background:var(--food-c)}
+.kpi.oil::after{background:var(--oil-c)}
+.kpi.fert::after{background:var(--fert-c)}
+.kpi.danger-k::after{background:#DC2626}
+.kpi-lbl{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--kpi-lbl);margin-bottom:6px}
+.kpi-num{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-0.02em;line-height:1}
+.kpi-num.food{color:var(--food-c)}
+.kpi-num.oil{color:var(--oil-c)}
+.kpi-num.fert{color:var(--fert-c)}
+.kpi-num.danger-n{color:#DC2626}
+.kpi-foot{font-size:10px;color:var(--text3);margin-top:5px;display:flex;align-items:center;gap:5px}
+.badge-chg{font-size:10px;font-weight:600;padding:1px 5px;border-radius:4px}
+.up{color:#B91C1C;background:#FEE2E2}
+.dn{color:#15803D;background:#DCFCE7}
+[data-theme="dark"] .up{color:#FCA5A5;background:#450A0A}
+[data-theme="dark"] .dn{color:#86EFAC;background:#052E16}
+
+/* CHART CARD */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px 18px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cc-title{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-0.01em}
+.cc-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.legend-wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:var(--text2);cursor:pointer;padding:3px 7px;border-radius:4px;user-select:none;transition:opacity 0.15s}
+.leg-item:hover{background:var(--surface2)}
+.leg-line{width:18px;height:3px;border-radius:1.5px}
+.filter-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 10px}
+.fs-label{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);flex-shrink:0;margin-right:3px}
+.fb{font-size:10.5px;font-weight:500;padding:4px 11px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;transition:all 0.12s;white-space:nowrap}
+.fb:hover{border-color:var(--border2);color:var(--text)}
+.fb.on{background:#1D4ED8;border-color:#1D4ED8;color:#fff}
+.fb.live{background:#B91C1C;border-color:#B91C1C;color:#fff}
+.chart-wrap{position:relative;flex:1;min-height:0}
+.chart-wrap canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important}
+
+/* TOOLTIP */
+.tipbox{position:absolute;top:10px;left:10px;background:var(--surface);border:1px solid var(--border2);border-radius:7px;padding:10px 14px;font-size:11px;box-shadow:0 8px 24px rgba(0,0,0,0.15);display:none;z-index:20;min-width:165px;pointer-events:none}
+.tip-date{font-size:11.5px;font-weight:600;color:var(--text);font-family:'JetBrains Mono',monospace;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.tip-row{display:flex;justify-content:space-between;gap:14px;margin-top:4px;color:var(--text2)}
+.tip-val{font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--text)}
+.tip-event{margin-top:7px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#B91C1C;background:#FEE2E2;padding:3px 8px;border-radius:4px;display:inline-block}
+[data-theme="dark"] .tip-event{color:#FCA5A5;background:#450A0A}
+
+/* BOTTOM PANELS */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0}
+.mini-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;box-shadow:var(--card-shadow)}
+.mc-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:10px;letter-spacing:-0.01em}
+.peak-table{width:100%;border-collapse:collapse;font-size:11px}
+.peak-table th{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);padding:4px 6px;text-align:left;border-bottom:1px solid var(--border)}
+.peak-table td{padding:6px 6px;color:var(--text2);border-bottom:1px solid var(--border);vertical-align:middle}
+.peak-table td.num{font-family:'JetBrains Mono',monospace;font-size:10.5px}
+.peak-table tr:last-child td{border:none}
+.peak-table .hi{color:var(--text);font-weight:600}
+.chain{display:flex;flex-direction:column}
+.chain-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.chain-item:last-child{border:none}
+.chain-icon{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.chain-body{flex:1}
+.chain-name{font-size:11.5px;font-weight:500}
+.chain-track{height:3px;border-radius:1.5px;margin-top:3px}
+.chain-stat{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;flex-shrink:0}
+.chain-arrow-row{text-align:center;color:var(--text3);font-size:14px;padding:0;margin:-3px 0}
+
+/* STATUS BAR */
+.statusbar{height:28px;background:var(--nav-bg);display:flex;align-items:center;padding:0 18px;justify-content:space-between;flex-shrink:0;border-top:1px solid rgba(255,255,255,0.04)}
+.sb-left{display:flex;gap:18px;align-items:center}
+.sb-item{display:flex;align-items:center;gap:5px;font-size:10px;color:#475569}
+.sb-dot{width:5px;height:5px;border-radius:50%}
+.sb-right{display:flex;gap:8px}
+.src-tag{font-size:9.5px;color:#334155;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);padding:2px 7px;border-radius:3px}
+
+/* SCROLLBAR */
+.sidebar::-webkit-scrollbar,.content::-webkit-scrollbar{width:4px}
+.sidebar::-webkit-scrollbar-track,.content::-webkit-scrollbar-track{background:transparent}
+.sidebar::-webkit-scrollbar-thumb,.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ── NAVBAR ── -->
+<nav class="nav">
+  <div class="logo-mark">
+    <svg viewBox="0 0 16 16" fill="none"><polyline points="2,13 6,7 10,10 14,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="logo-text">
+    <div class="logo-title">Food Crisis Analytics</div>
+    <div class="logo-sub">9DATAV · Decision-Maker Report 2026</div>
+  </div>
+  <div class="nav-sep"></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active">Overview</button>
+    <button class="nav-tab">Price Analysis</button>
+    <button class="nav-tab">Crisis Events</button>
+    <button class="nav-tab">Forecasts</button>
+  </div>
+  <div class="nav-right">
+    <span class="page-updated">Last refresh: Feb 2026</span>
+    <div class="live-badge"><div class="live-dot"></div>Iran Conflict · Live</div>
+    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light / dark mode">
+      <svg id="theme-icon" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ── SHELL ── -->
+<div class="shell">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <!-- FARMER -->
+    <div class="farmer-zone">
+      <svg id="farmer" viewBox="0 0 80 110" width="88" height="108" xmlns="http://www.w3.org/2000/svg">
+        <!-- Hat brim -->
+        <ellipse cx="40" cy="24" rx="23" ry="5" fill="#7B5E2A"/>
+        <!-- Hat crown -->
+        <rect x="27" y="10" width="26" height="16" rx="4" fill="#9B7B3A"/>
+        <!-- Hat band -->
+        <rect x="27" y="19" width="26" height="4" fill="#6B4F22"/>
+        <!-- Head -->
+        <ellipse cx="40" cy="35" rx="13" ry="13" fill="#F4C18A"/>
+        <!-- Ears -->
+        <ellipse cx="27.5" cy="35" rx="2.8" ry="3.8" fill="#E8A87C"/>
+        <ellipse cx="52.5" cy="35" rx="2.8" ry="3.8" fill="#E8A87C"/>
+        <!-- EYEBROWS -->
+        <path id="fb-l" d="M 31 27 Q 35 26 36 27" stroke="#6B4F22" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <path id="fb-r" d="M 44 27 Q 45 26 49 27" stroke="#6B4F22" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <!-- EYES -->
+        <ellipse id="fe-l" cx="34" cy="32" rx="2.4" ry="2.4" fill="#1C0A00"/>
+        <ellipse id="fe-r" cx="46" cy="32" rx="2.4" ry="2.4" fill="#1C0A00"/>
+        <!-- Eye shine -->
+        <circle cx="34.9" cy="31.2" r="0.7" fill="white"/>
+        <circle cx="46.9" cy="31.2" r="0.7" fill="white"/>
+        <!-- Nose -->
+        <ellipse cx="40" cy="36" rx="1.8" ry="1.1" fill="#C8845A"/>
+        <!-- CHEEKS -->
+        <ellipse id="fc-l" cx="30" cy="38.5" rx="4" ry="2.5" fill="rgba(230,100,70,0.18)"/>
+        <ellipse id="fc-r" cx="50" cy="38.5" rx="4" ry="2.5" fill="rgba(230,100,70,0.18)"/>
+        <!-- MOUTH -->
+        <path id="fm" d="M 34 41 Q 40 45 46 41" stroke="#7B3F20" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- SWEAT -->
+        <ellipse id="fsw" cx="54" cy="27" rx="2.2" ry="3" fill="#93C5FD" opacity="0" transform="rotate(-12,54,27)"/>
+        <!-- NECK -->
+        <rect x="37" y="47" width="6" height="6" rx="2" fill="#F4C18A"/>
+        <!-- BODY / OVERALLS -->
+        <rect id="fbody" x="26" y="50" width="28" height="30" rx="5" fill="#1D4ED8"/>
+        <!-- Strap L -->
+        <rect x="30" y="48" width="5" height="11" rx="2" fill="#1E40AF"/>
+        <!-- Strap R -->
+        <rect x="45" y="48" width="5" height="11" rx="2" fill="#1E40AF"/>
+        <!-- Shirt inset -->
+        <rect x="35" y="50" width="10" height="8" rx="2" fill="#BFDBFE"/>
+        <!-- Pocket -->
+        <rect x="28" y="57" width="8" height="6" rx="2" fill="rgba(0,0,0,0.13)"/>
+        <!-- ARM L -->
+        <rect id="fal" x="12" y="50" width="15" height="7" rx="3.5" fill="#1D4ED8"/>
+        <!-- ARM R -->
+        <rect id="far" x="53" y="50" width="15" height="7" rx="3.5" fill="#1D4ED8"/>
+        <!-- Hand L -->
+        <ellipse cx="12" cy="53" rx="4.2" ry="3.8" fill="#F4C18A"/>
+        <!-- Hand R -->
+        <ellipse cx="68" cy="53" rx="4.2" ry="3.8" fill="#F4C18A"/>
+        <!-- Shovel handle -->
+        <rect id="ftool" x="9" y="30" width="2.5" height="28" rx="1.2" fill="#8B5E3C"/>
+        <!-- Shovel blade -->
+        <path d="M 6 30 L 15 30 L 15 37 Q 10.5 43 6 37 Z" fill="#64748B"/>
+        <!-- LEGS -->
+        <rect x="29" y="79" width="8" height="18" rx="4" fill="#1E3A8A"/>
+        <rect x="43" y="79" width="8" height="18" rx="4" fill="#1E3A8A"/>
+        <!-- Boots -->
+        <rect x="27" y="92" width="12" height="7" rx="3" fill="#0F172A"/>
+        <rect x="41" y="92" width="12" height="7" rx="3" fill="#0F172A"/>
+        <rect x="26" y="97" width="14" height="2.5" rx="1.2" fill="#020617"/>
+        <rect x="40" y="97" width="14" height="2.5" rx="1.2" fill="#020617"/>
+      </svg>
+      <div class="farmer-badge" id="fb-badge" style="background:#FEE2E2;color:#991B1B">Struggling</div>
+      <div class="farmer-caption" id="fb-caption">Iran conflict pushing input costs up again. Margins thinning.</div>
+    </div>
+
+    <!-- CRISIS NAV -->
+    <div class="sb-section">
+      <div class="sb-label">Crisis Timeline</div>
+      <div class="crisis-list">
+        <div class="crisis-item" onclick="pick('all',this)">
+          <div class="cr-dot" style="background:#6B7280"></div>
+          <div><div class="cr-year">2007 – 2026</div><div class="cr-name">Full Overview</div></div>
+        </div>
+        <div class="crisis-item" onclick="pick('2005',this)">
+          <div class="cr-dot" style="background:#16A34A"></div>
+          <div><div class="cr-year">2005 – 2007</div><div class="cr-name">Stable Start</div><div class="cr-sub">Low costs, healthy margins</div></div>
+        </div>
+        <div class="crisis-item" onclick="pick('2008',this)">
+          <div class="cr-dot" style="background:#DC2626"></div>
+          <div><div class="cr-year">2008</div><div class="cr-name">Global Financial Crisis</div><div class="cr-sub">Oil $133 · Fert +275%</div></div>
+        </div>
+        <div class="crisis-item" onclick="pick('2011',this)">
+          <div class="cr-dot" style="background:#D97706"></div>
+          <div><div class="cr-year">2011</div><div class="cr-name">Arab Spring</div><div class="cr-sub">Oil spike, peak food prices</div></div>
+        </div>
+        <div class="crisis-item" onclick="pick('2020',this)">
+          <div class="cr-dot" style="background:#7C3AED"></div>
+          <div><div class="cr-year">2020</div><div class="cr-name">COVID-19 Pandemic</div><div class="cr-sub">Supply chain collapse</div></div>
+        </div>
+        <div class="crisis-item" onclick="pick('2022',this)">
+          <div class="cr-dot" style="background:#DC2626"></div>
+          <div><div class="cr-year">2022</div><div class="cr-name">Russia–Ukraine War</div><div class="cr-sub">Food index ATH: 160.2</div></div>
+        </div>
+        <div class="crisis-item active" onclick="pick('2026',this)">
+          <div class="cr-dot" style="background:#DC2626;animation:blink 1.4s infinite"></div>
+          <div><div class="cr-year" style="color:#DC2626">2026 · Now</div><div class="cr-name">Iran Conflict</div><div class="cr-sub">Fertilizer rising again</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CORRELATIONS -->
+    <div class="sb-section">
+      <div class="sb-label">Correlations → Food Index</div>
+      <div class="corr-block">
+        <div class="corr-row">
+          <div class="corr-head">
+            <span style="color:var(--fert-c);font-weight:500">Fertilizer → Food</span>
+            <span style="font-family:'JetBrains Mono',monospace;color:var(--fert-c);font-size:11px">r = 0.81</span>
+          </div>
+          <div class="corr-track"><div class="corr-bar" style="width:81%;background:var(--fert-c)"></div></div>
+        </div>
+        <div class="corr-row">
+          <div class="corr-head">
+            <span style="color:var(--oil-c);font-weight:500">Oil → Food</span>
+            <span style="font-family:'JetBrains Mono',monospace;color:var(--oil-c);font-size:11px">r = 0.74</span>
+          </div>
+          <div class="corr-track"><div class="corr-bar" style="width:74%;background:var(--oil-c)"></div></div>
+        </div>
+        <div class="corr-row">
+          <div class="corr-head">
+            <span style="color:var(--text2);font-weight:500">Oil → Fertilizer</span>
+            <span style="font-family:'JetBrains Mono',monospace;color:var(--text2);font-size:11px">r = 0.86</span>
+          </div>
+          <div class="corr-track"><div class="corr-bar" style="width:86%;background:var(--text3)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSIGHT BOX -->
+    <div class="sb-section" style="border:none;flex:1">
+      <div class="sb-label">Transmission Chain</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.65">Every <strong style="color:var(--oil-c)">$10 oil rise</strong> triggers a <strong style="color:var(--fert-c)">~8% fertilizer increase</strong>, which causes <strong style="color:var(--food-c)">~3–5% food inflation</strong> within 3–6 months.</div>
+      <div style="margin-top:10px;padding:9px 10px;background:var(--food-bg);border-left:3px solid var(--food-c);border-radius:0 5px 5px 0;font-size:10.5px;color:var(--text2);line-height:1.6">Policy must act on fertilizer subsidies <em>before</em> food prices peak — not after.</div>
+    </div>
+
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <div class="main">
+    <div class="content">
+
+      <!-- KPI ROW -->
+      <div class="kpi-row">
+        <div class="kpi food">
+          <div class="kpi-lbl">Global Food Price Index</div>
+          <div class="kpi-num food">125.3</div>
+          <div class="kpi-foot"><span class="badge-chg up">▲ +0.9%</span> vs prior month · Feb 2026</div>
+        </div>
+        <div class="kpi oil">
+          <div class="kpi-lbl">Crude Oil · USD / bbl</div>
+          <div class="kpi-num oil">71.1</div>
+          <div class="kpi-foot"><span class="badge-chg up">▲ +6.5%</span> Iran conflict pressure</div>
+        </div>
+        <div class="kpi fert">
+          <div class="kpi-lbl">Synthetic Fertilizer Index</div>
+          <div class="kpi-num fert">145.0</div>
+          <div class="kpi-foot"><span class="badge-chg up">▲ +8.9%</span> 3-month rising trend</div>
+        </div>
+        <div class="kpi danger-k">
+          <div class="kpi-lbl">All-Time Food Price Peak</div>
+          <div class="kpi-num danger-n">160.2</div>
+          <div class="kpi-foot" style="color:var(--text3)">March 2022 · Russia–Ukraine War</div>
+        </div>
+      </div>
+
+      <!-- CHART CARD -->
+      <div class="chart-card">
+        <div class="cc-head">
+          <div>
+            <div class="cc-title">Food, Fertilizer &amp; Oil Price Index · Monthly 2007 – 2026</div>
+            <div class="cc-sub">Indexed (2014–2016 = 100) · Crude oil on secondary axis (USD/bbl)</div>
+          </div>
+          <div class="legend-wrap">
+            <div class="leg-item" onclick="toggleSeries(0,this)"><div class="leg-line" style="background:var(--food-c)"></div>Food Index</div>
+            <div class="leg-item" onclick="toggleSeries(1,this)"><div class="leg-line" style="background:var(--fert-c)"></div>Fertilizer Index</div>
+            <div class="leg-item" onclick="toggleSeries(2,this)"><div class="leg-line" style="background:var(--oil-c)"></div>Crude Oil</div>
+          </div>
+        </div>
+
+        <div class="filter-strip">
+          <span class="fs-label">Event Zoom:</span>
+          <button class="fb on" onclick="zoomTo('all',this)">All Periods</button>
+          <button class="fb" onclick="zoomTo('2008',this)">2008 Crisis</button>
+          <button class="fb" onclick="zoomTo('2011',this)">Arab Spring</button>
+          <button class="fb" onclick="zoomTo('2020',this)">COVID-19</button>
+          <button class="fb" onclick="zoomTo('2022',this)">Russia–Ukraine</button>
+          <button class="fb live" onclick="zoomTo('2026',this)">⚡ Iran 2026</button>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="mc"></canvas>
+          <div class="tipbox" id="tip">
+            <div class="tip-date" id="tp-d"></div>
+            <div class="tip-row"><span style="color:var(--food-c)">Food Index</span><span class="tip-val" id="tp-f"></span></div>
+            <div class="tip-row"><span style="color:var(--fert-c)">Fertilizer</span><span class="tip-val" id="tp-z"></span></div>
+            <div class="tip-row"><span style="color:var(--oil-c)">Oil (USD/bbl)</span><span class="tip-val" id="tp-o"></span></div>
+            <div id="tp-cr"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM ROW -->
+      <div class="bottom-row">
+        <!-- PEAK TABLE -->
+        <div class="mini-card">
+          <div class="mc-title">Crisis Period Peak Values</div>
+          <table class="peak-table">
+            <thead><tr><th>Event</th><th>Food Peak</th><th>Oil Peak</th><th>Fert Peak</th></tr></thead>
+            <tbody>
+              <tr><td style="color:var(--text)">2008 Financial</td><td class="num">132.7</td><td class="num">$134</td><td class="num">256</td></tr>
+              <tr><td style="color:var(--text)">2011 Arab Spring</td><td class="num">137.7</td><td class="num">$123</td><td class="num">161</td></tr>
+              <tr><td style="color:var(--text)">2020 COVID-19</td><td class="num">102.5</td><td class="num">$65</td><td class="num">87</td></tr>
+              <tr><td style="color:var(--text)">2022 Russia-UA</td><td class="num hi" style="color:#B91C1C">160.2 ★</td><td class="num hi" style="color:#B91C1C">$120</td><td class="num hi" style="color:#B91C1C">293</td></tr>
+              <tr><td style="color:var(--text)">2026 Iran · live</td><td class="num" style="color:var(--fert-c)">125.3 ↑</td><td class="num" style="color:var(--fert-c)">$71 ↑</td><td class="num" style="color:var(--fert-c)">145 ↑</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- CHAIN -->
+        <div class="mini-card">
+          <div class="mc-title">Transmission Chain · 2022 Example</div>
+          <div class="chain">
+            <div class="chain-item">
+              <div class="chain-icon" style="background:var(--oil-bg)">🛢</div>
+              <div class="chain-body">
+                <div class="chain-name" style="color:var(--oil-c)">Oil Price Shock</div>
+                <div class="chain-track" style="width:85%;background:var(--oil-c)"></div>
+              </div>
+              <div class="chain-stat" style="color:var(--oil-c)">$115</div>
+            </div>
+            <div class="chain-arrow-row">↓</div>
+            <div class="chain-item">
+              <div class="chain-icon" style="background:var(--fert-bg)">🧪</div>
+              <div class="chain-body">
+                <div class="chain-name" style="color:var(--fert-c)">Fertilizer Spike</div>
+                <div class="chain-track" style="width:100%;background:var(--fert-c)"></div>
+              </div>
+              <div class="chain-stat" style="color:var(--fert-c)">293 ATH</div>
+            </div>
+            <div class="chain-arrow-row">↓</div>
+            <div class="chain-item">
+              <div class="chain-icon" style="background:#FEF9C3">🌾</div>
+              <div class="chain-body">
+                <div class="chain-name" style="color:#A16207">Farm Margin Collapse</div>
+                <div class="chain-track" style="width:60%;background:#D97706"></div>
+              </div>
+              <div class="chain-stat" style="color:#A16207">−40%</div>
+            </div>
+            <div class="chain-arrow-row">↓</div>
+            <div class="chain-item" style="border:none">
+              <div class="chain-icon" style="background:var(--danger-bg)">📈</div>
+              <div class="chain-body">
+                <div class="chain-name" style="color:#B91C1C">Consumer Food Inflation</div>
+                <div class="chain-track" style="width:100%;background:#DC2626"></div>
+              </div>
+              <div class="chain-stat" style="color:#B91C1C">160 ATH</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="statusbar">
+      <div class="sb-left">
+        <div class="sb-item"><div class="sb-dot" style="background:#22C55E"></div>230 observations loaded</div>
+        <div class="sb-item"><div class="sb-dot" style="background:#3B82F6"></div>Coverage: Jan 2007 – Feb 2026</div>
+        <div class="sb-item"><div class="sb-dot" style="background:#EAB308"></div>Iran Conflict · monitoring active</div>
+      </div>
+      <div class="sb-right">
+        <span class="src-tag">FAO</span>
+        <span class="src-tag">World Bank</span>
+        <span class="src-tag">IMF Commodities</span>
+        <span class="src-tag">Monthly Index</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════ SCRIPTS ═══════════════════════════════ -->
+<script>
+const D=["2007-01","2007-02","2007-03","2007-04","2007-05","2007-06","2007-07","2007-08","2007-09","2007-10","2007-11","2007-12","2008-01","2008-02","2008-03","2008-04","2008-05","2008-06","2008-07","2008-08","2008-09","2008-10","2008-11","2008-12","2009-01","2009-02","2009-03","2009-04","2009-05","2009-06","2009-07","2009-08","2009-09","2009-10","2009-11","2009-12","2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02"];
+const FD=[78.48,80.04,81.11,83.87,86.47,91.38,95.54,99.11,105.31,107.86,110.76,114.66,120.4,128.38,132.36,130.66,130.3,132.73,130.21,121.21,112.79,97.79,89.73,86.3,86.67,84.49,84.25,87.4,93.45,93.41,90.69,93.48,93.08,94.83,98.87,100.84,101.81,99.26,96.51,97.06,96.41,95.88,100.03,107.76,114.12,120.05,124.23,129.36,133.79,137.68,134.32,136.33,135.12,134.75,132.98,132.72,130.14,125.61,125.94,121.93,122.23,125.34,125.65,124.4,119.01,115.78,121.95,123.18,125.13,124.01,123.53,122.79,123.43,123.33,122.94,122.89,122.15,120.91,117.97,116.18,116.38,118.7,118.61,118.23,116.23,118.62,122.14,121.46,121.2,119.24,116.25,112.79,109.21,109.34,108.14,105.17,100.96,98.71,95.72,94.59,95.05,94.57,93.77,89.51,88.89,90.26,87.73,87.0,84.93,86.08,87.43,89.1,90.59,93.76,92.98,95.3,96.11,95.91,95.95,95.27,97.8,98.12,96.16,95.04,97.34,97.76,100.02,99.24,99.69,98.85,98.8,96.37,96.68,97.75,98.85,98.38,98.52,96.83,95.01,95.84,94.02,93.16,91.93,92.04,93.08,93.83,92.98,93.47,94.16,95.4,95.09,93.85,93.24,95.04,98.25,100.79,102.47,99.59,95.21,92.42,91.15,93.14,93.78,95.67,97.91,101.32,105.51,108.46,113.49,116.5,119.1,122.06,128.35,125.36,124.37,127.99,129.14,133.27,135.44,133.72,135.7,141.67,160.22,158.8,158.69,155.66,141.61,138.69,137.33,136.67,135.98,133.1,131.43,130.73,127.99,128.39,124.46,123.01,124.36,121.8,121.67,120.72,120.61,119.07,117.65,117.45,118.95,119.25,120.49,120.99,120.88,121.67,124.59,126.88,127.69,127.3,124.62,126.6,127.23,128.16,127.08,128.09,129.77,130.02,128.61,126.37,125.2,124.52,124.19,125.34];
+const OD=[54.3,57.76,62.14,67.4,67.48,71.32,77.2,70.8,77.13,82.86,92.53,91.45,91.92,94.82,103.28,110.19,123.94,133.05,133.87,113.85,99.06,72.84,53.24,41.58,44.86,43.24,46.84,50.85,57.94,68.62,64.91,72.5,67.69,73.19,77.04,74.67,76.37,74.31,79.27,84.98,76.25,74.84,74.74,76.69,77.79,82.92,85.67,91.8,96.29,103.96,114.44,123.07,114.46,113.76,116.46,110.08,110.88,109.47,110.5,107.91,111.16,119.7,124.93,120.46,110.52,95.59,103.14,113.34,113.38,111.97,109.71,109.68,112.97,116.52,109.24,102.88,103.03,103.11,107.72,110.96,111.62,109.48,108.08,110.67,107.42,108.81,107.4,107.79,109.68,111.87,106.98,101.92,97.34,87.27,78.44,62.33,48.07,57.93,55.79,59.39,64.56,62.34,55.87,46.99,47.24,48.12,44.42,37.72,30.8,33.2,39.07,42.25,47.13,48.48,45.07,46.14,46.19,49.73,46.44,54.07,54.89,55.49,51.97,52.98,50.87,46.89,48.69,51.37,55.16,57.62,62.57,64.21,68.99,65.42,66.45,71.63,76.65,75.19,74.44,73.13,78.86,80.47,65.17,56.46,59.27,64.13,66.41,71.2,70.53,63.3,64.0,59.25,62.33,59.37,62.74,65.85,63.6,55.0,32.98,23.34,31.02,39.93,42.81,44.26,41.09,40.47,43.23,49.87,54.55,61.96,65.19,64.77,68.04,73.07,74.39,70.02,74.6,83.65,80.77,74.31,85.53,95.76,115.59,105.78,112.37,120.08,108.92,98.6,90.16,93.13,91.07,80.9,83.09,82.71,78.53,84.11,75.7,74.89,80.1,86.16,94.0,91.06,83.18,77.86,80.23,83.76,85.45,90.05,82.0,82.56,85.3,80.86,74.29,75.66,74.4,73.83,79.21,75.16,72.57,67.74,64.21,71.45,70.95,68.2,67.95,64.65,63.61,62.72,66.77,71.11];
+const ZD=[68.41,73.75,78.68,77.38,79.84,80.62,77.42,77.43,87.13,92.91,100.18,106.56,109.92,114.34,128.77,174.07,213.04,214.57,239.64,256.06,245.37,242.16,180.65,162.44,164.15,165.59,168.55,142.71,132.29,119.84,99.31,95.28,86.17,87.76,87.97,90.82,92.95,96.69,95.0,92.46,88.18,85.4,92.29,98.26,107.42,112.35,118.16,120.83,120.67,115.48,111.73,110.52,108.36,146.02,153.45,155.85,160.61,160.82,158.79,149.11,138.56,139.33,136.91,154.34,161.1,152.75,118.64,140.41,140.68,134.99,138.42,136.62,131.82,136.41,129.71,117.32,123.66,114.45,110.33,107.23,102.14,98.31,99.75,101.25,105.67,105.61,102.6,94.91,96.03,99.5,100.48,101.44,102.79,103.53,103.35,101.78,101.36,101.7,100.88,95.16,95.41,100.19,99.81,98.44,99.61,95.47,96.56,96.25,90.32,80.3,82.0,81.36,81.09,72.54,76.65,72.69,73.05,72.97,74.51,75.03,76.79,76.75,76.45,73.74,68.51,70.26,68.92,70.75,74.08,78.09,82.68,74.1,75.45,77.7,78.28,78.59,77.4,78.03,82.64,84.57,86.7,88.15,93.12,89.43,86.82,84.84,84.28,84.71,84.42,83.78,82.71,81.75,77.84,77.73,75.04,72.63,72.28,70.94,72.73,72.21,67.82,68.24,71.96,78.25,79.6,79.78,80.02,81.49,86.17,105.41,111.34,110.22,116.71,135.52,153.04,159.47,160.71,205.53,240.01,243.55,234.71,220.68,257.68,293.73,259.92,252.97,240.38,229.63,232.72,217.9,201.87,186.64,174.66,163.96,158.04,155.97,152.47,138.29,145.65,157.58,157.52,161.78,157.16,119.36,115.93,118.0,115.33,113.8,108.45,118.2,120.34,120.02,118.72,123.48,119.72,119.61,124.29,133.47,128.4,129.25,133.2,142.98,154.53,156.29,149.46,139.55,140.52,132.85,136.07,144.96];
+
+const CRMAP={"2008-06":"Global Financial Crisis","2011-02":"Arab Spring","2020-03":"COVID-19 Pandemic","2022-02":"Russia–Ukraine War","2026-02":"Iran Conflict 2026"};
+const WINDOWS={all:[0,229],"2005":[0,12],"2008":[0,36],"2011":[36,72],"2020":[144,168],"2022":[168,196],"2026":[215,229]};
+
+const FARMER={
+  all:{bg:'#EFF6FF',fc:'#1D4ED8',lbl:'Overview',cap:'20 years of shocks. The chain reaction never rests.',
+    m:'M 34 41 Q 40 43 46 41',bl:'M 31 27 Q 35 26 36 27',br:'M 44 27 Q 45 26 49 27',ew:2.4,eh:2.4,ck:0.18,sw:0,bc:'#1D4ED8',ay:50},
+  '2005':{bg:'#DCFCE7',fc:'#15803D',lbl:'Thriving',cap:'Stable costs. Expanding acres. Best years to be a farmer.',
+    m:'M 33 40 Q 40 47 47 40',bl:'M 31 28 Q 35 27 36 28',br:'M 44 28 Q 45 27 49 28',ew:2.6,eh:2.8,ck:0.35,sw:0,bc:'#15803D',ay:50},
+  '2008':{bg:'#FEE2E2',fc:'#991B1B',lbl:'Crisis',cap:'Fertilizer bills tripled overnight. Taking loans just to plant.',
+    m:'M 33 44 Q 40 40 47 44',bl:'M 30 26 Q 33 29 36 27',br:'M 44 27 Q 47 29 50 26',ew:2.0,eh:2.1,ck:0.05,sw:0.9,bc:'#7F1D1D',ay:53},
+  '2011':{bg:'#FEF3C7',fc:'#92400E',lbl:'Stressed',cap:'Oil above $120. Every tractor fill-up empties the account.',
+    m:'M 34 43 Q 40 40 46 43',bl:'M 31 27 Q 33 30 36 28',br:'M 44 28 Q 47 30 49 27',ew:2.1,eh:2.2,ck:0.1,sw:0.55,bc:'#78350F',ay:52},
+  '2020':{bg:'#F3E8FF',fc:'#6D28D9',lbl:'Disrupted',cap:"Can't source seeds or chemicals. Supply chains are broken.",
+    m:'M 34 43 Q 40 40 46 43',bl:'M 31 27 Q 33 30 36 28',br:'M 44 28 Q 47 30 49 27',ew:2.2,eh:2.3,ck:0.08,sw:0.45,bc:'#4C1D95',ay:52},
+  '2022':{bg:'#FEE2E2',fc:'#991B1B',lbl:'Devastated',cap:'Fertilizer index hits 293 all-time high. Three neighbours bankrupt.',
+    m:'M 33 45 Q 40 39 47 45',bl:'M 29 26 Q 32 31 36 28',br:'M 44 28 Q 48 31 51 26',ew:1.9,eh:2.0,ck:0.03,sw:1,bc:'#7F1D1D',ay:55},
+  '2026':{bg:'#FEE2E2',fc:'#991B1B',lbl:'Struggling',cap:'Iran conflict pushing input costs up again. Margins thinning.',
+    m:'M 34 43 Q 40 40 46 43',bl:'M 31 27 Q 33 30 36 28',br:'M 44 28 Q 47 30 49 27',ew:2.1,eh:2.2,ck:0.1,sw:0.65,bc:'#92400E',ay:52}
+};
+
+function setFarmer(k){
+  const s=FARMER[k]||FARMER.all;
+  document.getElementById('fb-badge').style.background=s.bg;
+  document.getElementById('fb-badge').style.color=s.fc;
+  document.getElementById('fb-badge').textContent=s.lbl;
+  document.getElementById('fb-caption').textContent=s.cap;
+  $('fm').setAttribute('d',s.m);
+  $('fb-l').setAttribute('d',s.bl);
+  $('fb-r').setAttribute('d',s.br);
+  $('fe-l').setAttribute('rx',s.ew);$('fe-l').setAttribute('ry',s.eh);
+  $('fe-r').setAttribute('rx',s.ew);$('fe-r').setAttribute('ry',s.eh);
+  $('fc-l').setAttribute('fill',`rgba(230,100,70,${s.ck})`);
+  $('fc-r').setAttribute('fill',`rgba(230,100,70,${s.ck})`);
+  $('fsw').setAttribute('opacity',s.sw);
+  $('fbody').setAttribute('fill',s.bc);
+  $('fal').setAttribute('fill',s.bc);$('fal').setAttribute('y',s.ay);
+  $('far').setAttribute('fill',s.bc);$('far').setAttribute('y',s.ay);
+}
+function $(id){return document.getElementById(id)}
+
+// CHART
+let vs=0,ve=229;
+const isDk=()=>document.documentElement.getAttribute('data-theme')==='dark';
+function gc(){
+  return isDk()
+    ?{food:'#4ADE80',fert:'#FB923C',oil:'#60A5FA',grid:'#1E293B',tick:'#475569'}
+    :{food:'#1B5E20',fert:'#BF360C',oil:'#0D47A1',grid:'#F3F4F6',tick:'#9CA3AF'};
+}
+
+const annotPlugin={
+  id:'ann',
+  afterDraw(chart){
+    const{ctx,chartArea:ca,scales}=chart;if(!ca)return;
+    [{date:'2008-06',label:'2008 Crisis',col:'#DC2626'},
+     {date:'2011-02',label:'Arab Spring',col:'#D97706'},
+     {date:'2020-03',label:'COVID-19',col:'#7C3AED'},
+     {date:'2022-02',label:'Russia-Ukraine',col:'#DC2626'},
+     {date:'2026-02',label:'Iran 2026',col:'#DC2626'}
+    ].forEach(ev=>{
+      const gi=D.indexOf(ev.date);
+      if(gi<vs||gi>ve)return;
+      const ri=gi-vs;
+      const x=scales.x.getPixelForValue(ri);
+      ctx.save();
+      ctx.beginPath();ctx.moveTo(x,ca.top);ctx.lineTo(x,ca.bottom);
+      ctx.strokeStyle=ev.col+'55';ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=ev.col;
+      ctx.font='500 9px Inter,system-ui';ctx.textAlign='center';
+      ctx.fillText(ev.label,x,ca.top+9);
+      ctx.restore();
+    });
+  }
+};
+Chart.register(annotPlugin);
+
+function mkLabels(s,e){
+  return D.slice(s,e+1).map((d,i)=>(s+i)%12===0?d.slice(0,4):'');
+}
+
+const col=gc();
+const chart=new Chart($('mc').getContext('2d'),{
+  type:'line',
+  data:{
+    labels:mkLabels(0,229),
+    datasets:[
+      {label:'Food',data:FD,borderColor:col.food,borderWidth:2.2,pointRadius:0,pointHoverRadius:5,tension:0.3,fill:false,yAxisID:'y'},
+      {label:'Fert',data:ZD,borderColor:col.fert,borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:0.3,fill:false,yAxisID:'y'},
+      {label:'Oil',data:OD,borderColor:col.oil,borderWidth:1.8,pointRadius:0,pointHoverRadius:5,tension:0.3,fill:false,yAxisID:'y2'},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    animation:{duration:380,easing:'easeInOutQuart'},
+    plugins:{legend:{display:false},tooltip:{enabled:false}},
+    scales:{
+      x:{ticks:{font:{family:"'JetBrains Mono',monospace",size:10},color:col.tick,maxRotation:0,autoSkip:false},grid:{color:col.grid},border:{color:'transparent'}},
+      y:{position:'left',title:{display:true,text:'Price Index (2014–2016 = 100)',font:{size:10,family:'Inter'},color:col.tick},ticks:{font:{family:"'JetBrains Mono',monospace",size:10},color:col.tick},grid:{color:col.grid},border:{color:'transparent'}},
+      y2:{position:'right',title:{display:true,text:'Crude Oil USD/bbl',font:{size:10,family:'Inter'},color:col.oil},ticks:{font:{family:"'JetBrains Mono',monospace",size:10},color:col.oil},grid:{display:false},border:{color:'transparent'}},
+    },
+    onHover(evt,els){
+      const tip=$('tip');
+      if(!els.length){tip.style.display='none';return;}
+      const idx=els[0].index;const ri=vs+idx;
+      tip.style.display='block';
+      $('tp-d').textContent=D[ri];
+      $('tp-f').textContent=FD[ri].toFixed(1);
+      $('tp-z').textContent=ZD[ri].toFixed(1);
+      $('tp-o').textContent='$'+OD[ri].toFixed(1);
+      const cr=CRMAP[D[ri]];
+      $('tp-cr').innerHTML=cr?`<span class="tip-event">${cr}</span>`:'';
+    }
+  }
+});
+
+function applyColors(){
+  const col=gc();
+  const ds=chart.data.datasets;
+  ds[0].borderColor=col.food;ds[1].borderColor=col.fert;ds[2].borderColor=col.oil;
+  chart.options.scales.x.ticks.color=col.tick;chart.options.scales.y.ticks.color=col.tick;
+  chart.options.scales.x.grid.color=col.grid;chart.options.scales.y.grid.color=col.grid;
+  chart.options.scales.y.title.color=col.tick;
+  chart.options.scales.y2.ticks.color=col.oil;chart.options.scales.y2.title.color=col.oil;
+}
+
+function redraw(){
+  chart.data.labels=mkLabels(vs,ve);
+  chart.data.datasets[0].data=FD.slice(vs,ve+1);
+  chart.data.datasets[1].data=ZD.slice(vs,ve+1);
+  chart.data.datasets[2].data=OD.slice(vs,ve+1);
+  applyColors();
+  chart.update();
+}
+
+function zoomTo(key,btn){
+  document.querySelectorAll('.fb').forEach(b=>{b.classList.remove('on');if(!b.classList.contains('live'))b.style.cssText='';});
+  const isLive=key==='2026';
+  btn.classList.toggle('on',!isLive);
+  btn.classList.toggle('live',isLive);
+  const w=WINDOWS[key]||WINDOWS.all;
+  vs=Math.max(0,w[0]-4);ve=Math.min(229,w[1]+4);
+  if(key==='all'){vs=0;ve=229;}
+  redraw();
+}
+
+function toggleSeries(i,el){
+  const ds=chart.data.datasets[i];
+  ds.hidden=!ds.hidden;
+  el.style.opacity=ds.hidden?0.35:1;
+  chart.update();
+}
+
+function pick(key,el){
+  document.querySelectorAll('.crisis-item').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+  setFarmer(key);
+  const w=WINDOWS[key]||WINDOWS.all;
+  vs=Math.max(0,w[0]-4);ve=Math.min(229,w[1]+4);
+  if(key==='all'){vs=0;ve=229;}
+  redraw();
+}
+
+// DARK / LIGHT
+const MOON='<path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>';
+const SUN='<path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/>';
+
+function toggleTheme(){
+  const dk=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',dk?'light':'dark');
+  $('theme-icon').innerHTML=dk?MOON:SUN;
+  applyColors();
+  chart.update();
+}
+
+// INIT
+setFarmer('2026');
+</script>
+</body>
+</html>
